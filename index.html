@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora de IMC NutriTech</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6; /* Fondo gris claro */
+        }
+        /* Estilos personalizados para la estética */
+        .card {
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+        }
+        .btn-primary {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .btn-primary:hover {
+            box-shadow: 0 8px 10px -3px rgba(0, 0, 0, 0.2);
+            transform: translateY(-2px);
+        }
+        .input-field {
+            transition: border-color 0.3s;
+        }
+        .input-field:focus {
+            border-color: #3b82f6;
+            ring: 2px;
+            ring-color: #93c5fd;
+        }
+        /* Colores específicos para la clasificación IMC */
+        .color-bajo-peso { background-color: #facc15; } /* Amarillo */
+        .color-normal { background-color: #10b981; } /* Verde esmeralda */
+        .color-sobrepeso { background-color: #f97316; } /* Naranja */
+        .color-obesidad { background-color: #ef4444; } /* Rojo */
+        
+        /* Animación para el estado de "Calculando" y "Cargando datos" */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+        .animate-pulse-fast {
+            animation: pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        /* Estilos para el Modal (Ventana Emergente) */
+        .modal {
+            transition: opacity 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
+
+    <div class="w-full max-w-lg card rounded-2xl p-6 md:p-10">
+
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-extrabold text-blue-600 mb-2">NutriTech</h1>
+            <h2 class="text-xl font-semibold text-gray-700">Calculadora de Índice de Masa Corporal (IMC)</h2>
+        </header>
+
+        <div id="introSection" class="pt-4 pb-4"> 
+            <p class="text-2xl text-blue-800 mb-10 font-extrabold text-center leading-snug p-4 bg-blue-50 rounded-xl border-l-4 border-blue-400">
+                Conoce tu IMC y empieza tu camino hacia una vida más saludable.
+            </p>
+            <button id="continueBtn" 
+                    class="btn-primary w-full py-3 px-4 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 focus:outline-none focus:ring-4 focus:ring-green-300">
+                Continuar
+            </button>
+        </div>
+
+
+        <div id="formSection" class="space-y-4 hidden">
+            <div>
+                <label for="name" class="block text-sm font-medium text-gray-700 mb-2">Tu Nombre:</label>
+                <input type="text" id="name" placeholder="Ej. Juan Pérez"
+                       class="input-field w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2"
+                       required>
+            </div>
+            
+            <div>
+                <label for="age" class="block text-sm font-medium text-gray-700 mb-2">Edad (años):</label>
+                <input type="number" id="age" min="1" placeholder="Ej. 30"
+                       class="input-field w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2"
+                       required>
+            </div>
+            
+            <div>
+                <label for="weight" class="block text-sm font-medium text-gray-700 mb-2">Peso (kg):</label>
+                <input type="number" id="weight" step="0.1" placeholder="Ej. 70.5"
+                       class="input-field w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2"
+                       required>
+            </div>
+
+            <div>
+                <label for="height" class="block text-sm font-medium text-gray-700 mb-2">Altura (metros):</label>
+                <input type="number" id="height" step="0.01" placeholder="Ej. 1.75"
+                       class="input-field w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2"
+                       required>
+            </div>
+
+            <button id="calculateBtn"
+                    class="btn-primary w-full py-3 px-4 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-4 focus:ring-blue-300">
+                Calcular IMC
+            </button>
+        </div>
+
+        <div id="loadingMessage" class="mt-6 text-center text-lg font-semibold text-blue-600 hidden animate-pulse-fast">
+            <div class="flex items-center justify-center space-x-2">
+                <svg class="animate-spin h-5 w-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                <span>Calculando IMC y Plan Personalizado...</span>
+            </div>
+        </div>
+        
+        <div id="resultSection" class="mt-8 pt-6 border-t border-gray-200 hidden">
+            <h3 class="text-2xl font-bold text-gray-800 mb-4 text-center">Tu Resultado IMC</h3>
+            
+            <div class="bg-blue-50 p-4 rounded-xl text-center mb-4">
+                <p class="text-lg text-gray-600">IMC:</p>
+                <p id="imcValue" class="text-5xl font-extrabold text-blue-600"></p>
+            </div>
+            
+            <div id="statusBox" class="p-4 rounded-xl text-white text-center font-semibold text-lg">
+                <p id="statusMessage"></p>
+            </div>
+
+            <div class="mt-8 bg-purple-100 p-6 rounded-xl border-l-4 border-purple-500 shadow-md">
+                <h4 class="text-xl font-bold text-purple-800 mb-3">🚀 Tu Oportunidad de Cambio NutriTech Premium</h4>
+                <p id="premiumOffer" class="text-purple-700 text-base mb-4"></p>
+                
+                <button id="finalSubscribeBtn"
+                        class="btn-primary w-full py-3 px-4 bg-purple-600 text-white font-bold text-lg rounded-lg hover:bg-purple-700 focus:outline-none focus:ring-4 focus:ring-purple-300 transform hover:scale-[1.01] transition duration-200">
+                    ⭐ Suscríbete y Obtén el Plan Completo (S/ 50.00)
+                </button>
+            </div>
+
+
+            <div class="mt-6">
+                <h4 class="text-md font-semibold text-gray-700 mb-2">Clasificación de la OMS:</h4>
+                <div class="space-y-1 text-sm">
+                    <p class="flex items-center"><span class="w-4 h-4 rounded-full mr-2 color-bajo-peso"></span>Bajo Peso: &lt; 18.5</p>
+                    <p class="flex items-center"><span class="w-4 h-4 rounded-full mr-2 color-normal"></span>Normal: 18.5 - 24.9</p>
+                    <p class="flex items-center"><span class="w-4 h-4 rounded-full mr-2 color-sobrepeso"></span>Sobrepeso: 25.0 - 29.9</p>
+                    <p class="flex items-center"><span class="w-4 h-4 rounded-full mr-2 color-obesidad"></span>Obesidad: &ge; 30.0</p>
+                </div>
+            </div>
+        </div>
+        
+        <div id="errorBox" class="mt-6 p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg hidden font-medium">
+            Por favor, introduce tu nombre, edad y valores válidos y mayores a cero para peso y altura.
+        </div>
+
+    </div>
+
+    <div id="premiumModal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center opacity-0 pointer-events-none">
+        <div class="bg-white rounded-xl shadow-2xl p-6 m-4 w-full max-w-xl transform scale-95 transition-all duration-300">
+            <div class="flex justify-between items-center border-b pb-3 mb-4">
+                <h3 class="text-2xl font-bold text-purple-600">Plan Premium Personalizado</h3>
+                <button id="closeModalBtn" class="text-gray-400 hover:text-gray-600 text-2xl font-semibold">
+                    &times;
+                </button>
+            </div>
+            
+            <div class="space-y-4 max-h-96 overflow-y-auto pr-2">
+                
+                <div id="emailInputContainer" class="p-4 bg-blue-50 rounded-xl border-l-4 border-blue-400 mb-4">
+                    <label for="userEmail" class="block text-base font-bold text-blue-800 mb-2">1. Ingresa tu Correo Gmail (para crear tu cuenta):</label>
+                    <input type="email" id="userEmail" placeholder="ejemplo@gmail.com"
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                           required>
+                </div>
+                
+                <div id="modalContent">
+                    </div>
+            </div>
+
+            <div id="modalActionContainer" class="mt-6 border-t pt-4 text-center">
+                </div>
+            
+            <div id="paymentInstructions" class="mt-6 pt-4 border-t border-yellow-300 bg-yellow-50 p-4 rounded-lg hidden">
+                <h4 class="text-xl font-bold text-yellow-800 mb-3">Instrucciones de Pago (S/ 50.00)</h4>
+                <p class="text-gray-700 mb-3">Realiza la transferencia en las cuentas indicadas. Luego, utiliza el botón verde de WhatsApp que apareció para enviar tu comprobante.</p>
+                
+                <div class="space-y-2">
+                    <p class="font-semibold text-lg text-green-600 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c1.657 0 3 .895 3 2s-1.343 2-3 2-3 .895-3 2c0 1.105 1.343 2 3 2m0-8V6m0 4v2m0 4v2"/>
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M17 5H7a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2z" />
+                        </svg>
+                        Yape / Plin (Celular): <span class="ml-2 font-mono">967 214 235</span>
+                    </p>
+                    <p class="font-semibold text-lg text-blue-600 flex items-center">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                        </svg>
+                        Cta BCP (Soles): <span class="ml-2 font-mono">194-1234567-0-01</span>
+                    </p>
+                </div>
+                <p class="mt-3 text-sm text-yellow-700 text-center font-bold">¡Tu plan se activará en menos de 1 hora tras la verificación del pago!</p>
+            </div>
+            
+        </div>
+    </div>
+
+    <footer class="mt-8 text-center text-gray-500 text-xs w-full max-w-lg p-4">
+        <p>&copy; 2025 NutriTech. Desarrollado por el equipo:</p>
+        <p class="mt-1 font-semibold text-gray-600">
+            1) Maricielo Torres Gutierrez, 2) Alcala Fuentes Law, 3) Mendoza Jesus, 4) Vera Huamani Erick
+        </p>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Constante del nuevo número de WhatsApp
+            const whatsappNumber = '967214235'; 
+
+            const nameInput = document.getElementById('name');
+            const ageInput = document.getElementById('age');
+            const weightInput = document.getElementById('weight');
+            const heightInput = document.getElementById('height');
+            
+            // Referencias de flujo
+            const introSection = document.getElementById('introSection');
+            const formSection = document.getElementById('formSection');
+            const continueBtn = document.getElementById('continueBtn');
+            const calculateBtn = document.getElementById('calculateBtn');
+            const loadingMessage = document.getElementById('loadingMessage');
+            const resultSection = document.getElementById('resultSection');
+            const errorBox = document.getElementById('errorBox');
+
+            // Referencias de resultado
+            const imcValueElement = document.getElementById('imcValue');
+            const statusMessageElement = document.getElementById('statusMessage');
+            const statusBox = document.getElementById('statusBox');
+            const premiumOfferElement = document.getElementById('premiumOffer');
+            const finalSubscribeBtn = document.getElementById('finalSubscribeBtn');
+            
+            // Referencias del Modal
+            const premiumModal = document.getElementById('premiumModal');
+            const closeModalBtn = document.getElementById('closeModalBtn');
+            const modalContent = document.getElementById('modalContent');
+            const userEmailInput = document.getElementById('userEmail');
+            const emailInputContainer = document.getElementById('emailInputContainer');
+            const paymentInstructions = document.getElementById('paymentInstructions'); 
+            const modalActionContainer = document.getElementById('modalActionContainer');
+            
+            let currentIMCStatus = ''; // Variable global para guardar el estado IMC
+
+            // Función para renderizar el botón inicial "Enviar" y el mensaje de WhatsApp
+            function renderInitialModalAction() {
+                modalActionContainer.innerHTML = `
+                    <button id="emailSubmitBtn" class="w-full py-3 bg-purple-600 text-white font-bold rounded-lg hover:bg-purple-700 transition duration-300">
+                        Enviar
+                    </button>
+                    <p class="text-xs text-gray-500 mt-2 font-medium">
+                        (Para cualquier duda o soporte, comunícate al WhatsApp: 
+                        <span class="text-green-600 font-bold">${whatsappNumber.replace(/(\d{3})(\d{3})(\d{3})/, '$1 $2 $3')}</span>)
+                    </p>
+                `;
+                // Re-adjuntar el listener al nuevo botón "emailSubmitBtn"
+                document.getElementById('emailSubmitBtn').addEventListener('click', handleEmailSubmit);
+            }
+
+            // Función para resetear el estado del modal antes de abrirlo
+            function resetModalState() {
+                // Restaurar el estado inicial de los elementos del modal
+                emailInputContainer.classList.remove('hidden');
+                userEmailInput.value = ''; 
+                paymentInstructions.classList.add('hidden');
+                
+                // Restaurar el botón inicial "Enviar"
+                renderInitialModalAction();
+            }
+
+            // --- Lógica del Botón "Enviar" (dentro del modal - Primer Paso) ---
+            function handleEmailSubmit() {
+                const userEmail = userEmailInput.value.trim();
+
+                // 1. Validación de Gmail
+                if (!userEmail || !userEmail.toLowerCase().endsWith('@gmail.com')) {
+                    // Usamos alert ya que es el método más simple disponible, aunque no ideal en iframes
+                    // Reemplazando con una indicación visual ya que alert() está prohibido
+                    userEmailInput.focus();
+                    userEmailInput.classList.add('border-red-500');
+                    // CORRECCIÓN APLICADA AQUÍ: Se encierra el HTML en acentos graves (template literals)
+                    modalActionContainer.innerHTML = `<p class="text-red-600 font-bold">⚠️ Ingresa un correo Gmail válido.</p>`;
+                    setTimeout(() => renderInitialModalAction(), 2000); // Restaurar botón después de 2s
+                    return;
+                }
+                
+                userEmailInput.classList.remove('border-red-500');
+
+                // Deshabilitar el botón y mostrar "Cargando datos"
+                // El botón ya se oculta/reemplaza con la nueva acción, solo se necesita el mensaje de carga
+                modalActionContainer.innerHTML = `
+                    <div class="flex items-center justify-center space-x-2 text-blue-600 font-bold text-lg p-3 animate-pulse-fast">
+                        <svg class="animate-spin h-5 w-5 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span>Cargando datos...</span>
+                    </div>
+                `;
+
+
+                // Simular carga (1 segundo)
+                setTimeout(() => {
+                    // 2. Oculta la entrada de email
+                    emailInputContainer.classList.add('hidden');
+
+                    // 3. Muestra las instrucciones de pago
+                    paymentInstructions.classList.remove('hidden');
+
+                    // 4. Muestra la felicitación y reemplaza el botón por el de WhatsApp
+                    modalActionContainer.innerHTML = `
+                        <div class="p-4 bg-green-100 border-l-4 border-green-500 text-green-800 rounded-lg mb-4 font-bold text-center">
+                            <p class="text-xl">En unos momentos un administrador se comunicará con usted por Gmail, gracias. NUTRITECH</p>
+                        </div>
+
+                        <p class="text-sm text-gray-600 mb-3 font-semibold">
+                            ✅ Correo registrado. Envía tu comprobante de pago al WhatsApp.
+                        </p>
+                        <a href="https://wa.me/51${whatsappNumber}?text=Hola%2C%20acabo%20de%20suscribirme%20al%20plan%20Premium%20NutriTech%20(S%2F%2050.00).%20Mi%20correo%20Gmail%20es%3A%20${encodeURIComponent(userEmail)}" 
+                           target="_blank"
+                           class="w-full py-3 bg-green-500 text-white font-bold rounded-lg hover:bg-green-600 transition duration-300 flex items-center justify-center space-x-2 btn-primary">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12.0003 2.00016C6.48624 2.00016 2.00032 6.4716 2.00032 11.974C2.00032 13.9118 2.58334 15.7533 3.6658 17.3308L2.55176 21.4646L6.84501 20.3701C8.36838 21.2858 10.1345 21.758 12.0003 21.758C17.5143 21.758 22.0003 17.2865 22.0003 11.7842C22.0003 6.28182 17.5143 2.00016 12.0003 2.00016ZM16.3274 15.6559C16.1424 16.0357 15.9392 16.1788 15.5441 16.2001C15.149 16.2214 14.8696 16.2107 14.2863 16.0594C13.6707 15.8974 12.3929 15.4851 10.9706 14.1818C9.54823 12.8785 9.07923 11.5542 8.93298 11.0827C8.78673 10.6112 8.68412 10.3752 8.44805 10.1504C8.21198 9.92561 8.01691 9.87265 7.64724 9.87265C7.27756 9.87265 7.02298 9.97906 6.78690 10.2974C6.55083 10.6157 6.00298 11.4582 6.00298 12.9691C6.00298 14.48 7.08643 15.8913 7.22899 16.0691C7.37155 16.2469 9.38130 19.3377 12.4460 19.4678C15.5108 19.5979 15.6457 19.4678 16.1287 19.4466C16.6117 19.4253 17.6534 18.9984 17.8647 18.3976C18.0759 17.7968 18.0759 17.294 18.0009 17.1524C17.9259 17.0108 17.8698 16.8974 17.4746 16.6726C17.0795 16.4479 16.5422 16.0792 16.3274 15.6559Z" />
+                            </svg>
+                            Enviar Comprobante vía WhatsApp
+                        </a>
+                    `;
+                    modalContent.parentElement.scrollTo({ top: 0, behavior: 'smooth' });
+                }, 1000); // 1 segundo de simulación de carga
+            }
+
+
+            // --- Lógica del Botón "Suscríbete y Obtén el Plan Completo" (el final) ---
+            finalSubscribeBtn.addEventListener('click', () => {
+                resetModalState(); // Resetear el estado y el botón
+                showPremiumDetails(currentIMCStatus, nameInput.value.trim());
+            });
+
+            // Lógica para abrir/cerrar Modal
+            closeModalBtn.addEventListener('click', () => {
+                premiumModal.classList.remove('opacity-100', 'pointer-events-auto', 'scale-100');
+                premiumModal.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+            });
+            premiumModal.addEventListener('click', (e) => {
+                if (e.target === premiumModal) {
+                    closeModalBtn.click();
+                }
+            });
+            
+            // Función que define el contenido Premium basado en el IMC
+            function getPremiumContent(status, age) {
+                const ageGroup = age < 18 ? 'Joven' : (age < 50 ? 'Adulto' : 'Senior');
+                let title = '';
+                let content = '';
+
+                switch (status) {
+                    case 'Bajo Peso':
+                        title = `Plan NutriTech Ganancia Inteligente (${ageGroup})`;
+                        content = `
+                            <p class="text-gray-700">Diseñado para ${ageGroup}s que buscan un aumento de peso saludable y sostenible.</p>
+                            <ul class="list-disc list-inside text-gray-600 space-y-2 pl-4">
+                                <li>*Objetivo:* Aumentar ${ageGroup === 'Joven' ? '0.5-1' : '0.25-0.5'} kg por semana con enfoque en músculo.</li>
+                                <li>*Macro-Enfoque:* Alta ingesta de Proteínas (30%) y Carbohidratos complejos (50%).</li>
+                                <li>*Planes de Comidas:* 5 a 6 comidas diarias densas en calorías, como batidos nutritivos y snacks energéticos.</li>
+                                <li>*Recetas Clave:* Desayunos hipercalóricos, meriendas ricas en frutos secos y cenas completas.</li>
+                            </ul>
+                            <p class="text-sm text-purple-600 mt-3">🎁 Incluye nuestra guía de 'Batidos para Ganancia Muscular'.</p>
+                        `;
+                        break;
+                    case 'Normal':
+                        title = `Plan NutriTech Equilibrio y Optimización (${ageGroup})`;
+                        content = `
+                            <p class="text-gray-700">Perfecto para mantener tu peso actual, mejorar tu energía y definir tu composición corporal.</p>
+                            <ul class="list-disc list-inside text-gray-600 space-y-2 pl-4">
+                                <li>*Objetivo:* Mantener el peso, optimizar la energía y la recuperación física.</li>
+                                <li>*Macro-Enfoque:* Balance ideal (Proteínas 25%, Grasas 30%, Carbohidratos 45%).</li>
+                                <li>*Planes de Comidas:* Recetas flexibles que permiten intercambios sin desbalancear los macros.</li>
+                                <li>*Recetas Clave:* Ensaladas completas, bowls proteicos y control de porciones para cada comida.</li>
+                            </ul>
+                            <p class="text-sm text-purple-600 mt-3">🎁 Acceso a nuestro 'Módulo de Definición Muscular' sin coste adicional.</p>
+                        `;
+                        break;
+                    case 'Sobrepeso':
+                        title = 'Plan NutriTech Transformación 1.0 (Déficit Moderado)';
+                        content = `
+                            <p class="text-gray-700">Inicia un déficit calórico moderado para una pérdida de peso efectiva de 0.5 kg por semana.</p>
+                            <ul class="list-disc list-inside text-gray-600 space-y-2 pl-4">
+                                <li>*Objetivo:* Pérdida de 0.5 kg/semana, enfocada en la reducción de grasa corporal.</li>
+                                <li>*Macro-Enfoque:* Control de Carbohidratos (40%) y alto contenido de Fibra.</li>
+                                <li>*Planes de Comidas:* 3 comidas principales y 1 snack, con recetas saciantes y bajas en densidad calórica.</li>
+                                <li>*Recetas Clave:* Sopas nutritivas, pollo al vapor con vegetales y opciones de postres bajos en azúcar.</li>
+                            </ul>
+                            <p class="text-sm text-purple-600 mt-3">🎁 Incluye la guía 'Cómo Leer Etiquetas Nutricionales' para principiantes.</p>
+                        `;
+                        break;
+                    case 'Obesidad':
+                        title = 'Plan NutriTech Cambio Total (Soporte Médico y Nutricional)';
+                        content = `
+                            <p class="text-gray-700">Un plan integral y progresivo para alcanzar una mejora significativa en tu salud y peso.</p>
+                            <ul class="list-disc list-inside text-gray-600 space-y-2 pl-4">
+                                <li>*Objetivo:* Reducción de peso de 1 kg/semana, con monitoreo constante de salud.</li>
+                                <li>*Macro-Enfoque:* Énfasis en Proteínas magras (35%) para proteger la masa muscular.</li>
+                                <li>*Planes de Comidas:* Menús claros, estructurados en porciones pequeñas y frecuentes para controlar la ansiedad.</li>
+                                <li>*Recetas Clave:* Ingredientes antiinflamatorios, caldos depurativos y técnicas de cocción saludable.</li>
+                                <li>*Soporte Premium:* Acceso a video-consultas mensuales con nuestro equipo de NutriTech.</li>
+                            </ul>
+                            <p class="text-sm text-purple-600 mt-3">🎁 Recibirás una llamada de bienvenida de tu coach personal.</p>
+                        `;
+                        break;
+                    default:
+                        title = 'Plan Personalizado NutriTech';
+                        content = '<p class="text-gray-700">Por favor, calcula tu IMC para ver tu plan único y personalizado.</p>';
+                        break;
+                }
+
+                return { title, content };
+            }
+
+            function showPremiumDetails(status, userName) {
+                const age = parseInt(ageInput.value);
+                const { title, content } = getPremiumContent(status, age);
+
+                modalContent.innerHTML = `
+                    <h4 class="text-xl font-semibold text-gray-800 mb-4">2. ${userName}, tu Plan de Ruta de Éxito (*${status}*):</h4>
+                    <div class="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-400">
+                        <h5 class="text-lg font-bold text-purple-700">${title}</h5>
+                    </div>
+                    ${content}
+                `;
+
+                // Mostrar el modal
+                premiumModal.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
+                premiumModal.classList.add('opacity-100', 'pointer-events-auto', 'scale-100');
+            }
+
+
+            // Evento para pasar de la intro al formulario
+            continueBtn.addEventListener('click', () => {
+                introSection.classList.add('hidden');
+                formSection.classList.remove('hidden');
+            });
+
+            calculateBtn.addEventListener('click', calculateIMC);
+
+            // Función para el mensaje en el botón de la tarjeta de oferta Premium
+            function getPremiumOffer(userName, imcStatus) {
+                let planFocus = '';
+                if (imcStatus === 'Bajo Peso') {
+                    planFocus = 'Nuestro plan se enfoca en la ganancia de masa muscular y nutrientes esenciales, ¡para que alcances tu peso ideal de forma segura y saludable!';
+                } else if (imcStatus === 'Normal') {
+                    planFocus = 'Tu plan está diseñado para optimizar tu composición corporal, enfocándose en el mantenimiento y la definición muscular. ¡El equilibrio es la clave!';
+                } else if (imcStatus === 'Sobrepeso') {
+                    planFocus = 'El plan Premium te ofrece estrategias efectivas de déficit calórico y recetas ricas en fibra y proteínas para iniciar tu camino hacia un peso saludable.';
+                } else { // Obesidad
+                    planFocus = 'Hemos creado un plan integral, con orientación nutricional diaria y objetivos de pérdida de peso progresivos para un cambio de vida sostenible. ¡Comienza hoy!';
+                }
+                
+                return `Hola ${userName}, tu IMC indica que necesitas un enfoque específico. ${planFocus}`;
+            }
+
+
+            // Función principal para calcular el IMC
+            function calculateIMC() {
+                // Ocultar resultados y errores anteriores
+                resultSection.classList.add('hidden');
+                errorBox.classList.add('hidden');
+                statusBox.className = 'p-4 rounded-xl text-white text-center font-semibold text-lg'; // Resetear clases
+                loadingMessage.classList.add('hidden');
+                calculateBtn.disabled = true;
+
+                const name = nameInput.value.trim();
+                const age = parseInt(ageInput.value);
+                const weight = parseFloat(weightInput.value);
+                const height = parseFloat(heightInput.value);
+
+                // Validación de entrada
+                if (!name || isNaN(age) || age <= 0 || isNaN(weight) || isNaN(height) || weight <= 0 || height <= 0) {
+                    errorBox.classList.remove('hidden');
+                    calculateBtn.disabled = false;
+                    return;
+                }
+
+                // 1. Mostrar estado de "Calculando IMC"
+                loadingMessage.classList.remove('hidden');
+
+                // 2. Simular un tiempo de cálculo (1 segundo)
+                setTimeout(() => {
+                    loadingMessage.classList.add('hidden');
+                    calculateBtn.disabled = false;
+
+                    // Fórmula del IMC: peso (kg) / altura² (m)
+                    const imc = weight / (height * height);
+                    const imcRounded = imc.toFixed(2);
+
+                    let status = '';
+                    let colorClass = '';
+                    let message = '';
+
+                    // Clasificación de la OMS (Organización Mundial de la Salud)
+                    if (imc < 18.5) {
+                        status = 'Bajo Peso';
+                        colorClass = 'color-bajo-peso';
+                        message = '¡Cuidado! Tu IMC indica que estás en la categoría de Bajo Peso. Consulta a un profesional.';
+                    } else if (imc >= 18.5 && imc < 25) {
+                        status = 'Normal';
+                        colorClass = 'color-normal';
+                        message = '¡Felicidades! Tu IMC se encuentra en el rango de peso Normal y Saludable.';
+                    } else if (imc >= 25 && imc < 30) {
+                        status = 'Sobrepeso';
+                        colorClass = 'color-sobrepeso';
+                        message = 'Tu IMC indica Sobrepeso. Considera ajustar tu dieta y actividad física.';
+                    } else { // imc >= 30
+                        status = 'Obesidad';
+                        colorClass = 'color-obesidad';
+                        message = 'Tu IMC indica Obesidad. Es importante buscar asesoramiento nutricional y médico.';
+                    }
+
+                    // Guardar el estado del IMC para el modal
+                    currentIMCStatus = status;
+
+                    // Mostrar resultados
+                    imcValueElement.textContent = imcRounded;
+                    statusMessageElement.innerHTML = `<b>${status}</b><br>${message}`;
+                    
+                    // Generar y mostrar la oferta Premium personalizada
+                    premiumOfferElement.textContent = getPremiumOffer(name, status);
+
+                    // Aplicar el color de clasificación al cuadro de estado
+                    statusBox.classList.add(colorClass);
+
+                    // Mostrar la sección de resultados
+                    resultSection.classList.remove('hidden');
+
+                }, 1000); // 1 segundo de simulación de cálculo
+            }
+            
+            // Renderiza el estado inicial del botón de acción del modal al cargar la página
+            renderInitialModalAction();
+        });
+    </script>
+</body>
+</html>
